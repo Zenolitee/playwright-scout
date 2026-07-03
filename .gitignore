@@ -1,0 +1,7 @@
+node_modules/
+tests/generated/
+storage/
+.env
+.env.*
+*.log
+.DS_Store

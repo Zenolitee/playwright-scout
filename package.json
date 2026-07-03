@@ -1,0 +1,62 @@
+{
+  "name": "playwright-scout",
+  "version": "0.1.0",
+  "description": "Deterministic Playwright QA scout and test generator for running web apps.",
+  "type": "module",
+  "homepage": "https://github.com/Zenolitee/playwright-scout#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zenolitee/playwright-scout.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Zenolitee/playwright-scout/issues"
+  },
+  "bin": {
+    "playwright-scout": "./bin/playwright-scout.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "examples",
+    "templates",
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "playwright.config.ts"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "generate": "tsx src/cli.ts generate",
+    "prepack": "npm run build",
+    "test:generated": "playwright test tests/generated"
+  },
+  "keywords": [
+    "pi-package",
+    "playwright",
+    "qa",
+    "test-generator",
+    "crawler"
+  ],
+  "pi": {
+    "skills": [
+      "./SKILL.md"
+    ]
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@playwright/test": "^1.45.0",
+    "zod": "^3.23.8"
+  },
+  "optionalDependencies": {
+    "crawlee": "^3.11.5"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.4"
+  },
+  "engines": {
+    "node": ">=18.18"
+  }
+}

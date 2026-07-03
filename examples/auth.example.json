@@ -1,0 +1,8 @@
+{
+  "loginUrl": "http://localhost:3000/login",
+  "username": "test@example.com",
+  "password": "password123",
+  "usernameSelectorHint": "email",
+  "passwordSelectorHint": "password",
+  "expectedRedirect": "/dashboard"
+}
