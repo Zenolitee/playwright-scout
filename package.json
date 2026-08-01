@@ -20,6 +20,7 @@
     "src",
     "examples",
     "templates",
+    "agent.md",
     "SKILL.md",
     "README.md",
     "LICENSE",
@@ -30,7 +31,9 @@
     "dev": "tsx src/cli.ts",
     "generate": "tsx src/cli.ts generate",
     "prepack": "npm run build",
-    "test:generated": "playwright test tests/generated"
+    "test:unit": "node --import=tsx --test tests/unit/*.unit.ts",
+    "test:fixture": "node tests/fixture/run-fixture.mjs",
+    "test:generated": "playwright test --config tests/generated/tests/playwright.generated.config.ts"
   },
   "keywords": [
     "pi-package",

@@ -11,6 +11,7 @@ export type QAGeneratorInput = {
   run: boolean;
   outputDir: string;
   authFile?: string;
+  storageStateFile?: string;
   hintsFile?: string;
 };
 

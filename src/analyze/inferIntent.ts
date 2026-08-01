@@ -41,7 +41,7 @@ export function inferPageIntent(page: Omit<PageInventory, "inferredIntent" | "co
 
 export function inferFormPurpose(labels: string[], action?: string): { purpose: string; confidence: number } {
   const text = `${action ?? ""} ${labels.join(" ")}`.toLowerCase();
-  if (/email/.test(text) && /password/.test(text) && /login|signin|sign in/.test(text)) return { purpose: "login", confidence: 95 };
+  if (/(email|username)/.test(text) && /password/.test(text) && /login|signin|sign in|authenticate/.test(text)) return { purpose: "login", confidence: 95 };
   if (/email/.test(text) && /password/.test(text) && /register|signup|sign up|create account/.test(text)) return { purpose: "registration", confidence: 88 };
   if (/search|query|keyword/.test(text)) return { purpose: "search", confidence: 78 };
   if (/new|create|add/.test(text) || /name|title/.test(text)) return { purpose: "create or edit entity", confidence: 62 };

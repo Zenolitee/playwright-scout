@@ -20,7 +20,7 @@ export async function crawlWithPlaywright(input: QAGeneratorInput): Promise<Craw
       if (visited.has(currentUrl) || item.depth > input.maxDepth || !isSameOrigin(currentUrl, origin)) continue;
       visited.add(currentUrl);
 
-      const context = await browser.newContext(input.authFile ? { storageState: input.authFile } : undefined);
+      const context = await browser.newContext(input.storageStateFile ? { storageState: input.storageStateFile } : undefined);
       const page = await context.newPage();
       const apiCalls: ApiCallSummary[] = [];
       const consoleErrors: string[] = [];

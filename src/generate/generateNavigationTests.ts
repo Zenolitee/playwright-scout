@@ -10,7 +10,7 @@ export function generateNavigationTests(pages: PageInventory[]): string {
   });`).join("\n\n");
 
   const linkTests = pages.flatMap((pageInventory) => pageInventory.links.slice(0, 8).map((link) => ({ pageInventory, link }))).map(({ pageInventory, link }) => `  test(${JSON.stringify(safeTestName(`${pageInventory.path || "/"} shows link ${link.text ?? link.href ?? "link"}`))}, async ({ page }) => {
-    await page.goto(${JSON.stringify(pageInventory.url)});
+    await page.goto(${JSON.stringify(pageInventory.url)}, { waitUntil: "domcontentloaded" });
     await expect(${locatorForElement(link)}.first()).toBeVisible();
   });`).join("\n\n");
 

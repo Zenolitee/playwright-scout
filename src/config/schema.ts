@@ -11,5 +11,6 @@ export const qaInputSchema = z.object({
   run: z.boolean(),
   outputDir: z.string().min(1),
   authFile: z.string().optional(),
+  storageStateFile: z.string().optional(),
   hintsFile: z.string().optional()
 });

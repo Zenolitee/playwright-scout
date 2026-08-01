@@ -1,63 +1,85 @@
 import type { CrawlResult, QAGeneratorInput, RunResult } from "../crawl/types.js";
+import { buildQaResultSummary, displayArtifactPath } from "./buildQaResult.js";
 
 export function generateQaReport(input: QAGeneratorInput, crawl: CrawlResult, generatedFiles: string[], run: RunResult, repairNotes: string[]): string {
-  const forms = crawl.pages.reduce((count, page) => count + page.forms.length, 0);
-  const buttons = crawl.pages.reduce((count, page) => count + page.buttons.length, 0);
-  const tables = crawl.pages.reduce((count, page) => count + page.tables.length, 0);
-  const apiCalls = crawl.pages.reduce((count, page) => count + page.apiCalls.length, 0);
-  const failedRequests = crawl.pages.flatMap((page) => page.failedRequests);
-  const consoleErrors = crawl.pages.flatMap((page) => page.consoleErrors);
-  const features = [...new Set(crawl.pages.map((page) => page.inferredIntent))].map((item) => `- ${item}`).join("\n");
+  const summary = buildQaResultSummary(input, crawl, generatedFiles, run, repairNotes);
+  const runOutput = summary.run.output?.replace(/```/g, "\\`\\`\\`") ?? "";
+  const executionStatus = summary.stages.testExecution === "not-run"
+    ? "not run (pass `--run` to execute the generated tests)"
+    : summary.stages.testExecution;
 
-  return `# QA Report
+  return `# QA Scout Report
 
-Target URL: ${input.url}
-Generated at: ${new Date().toISOString()}
-Mode: ${input.mode}
-Safe mode: ${input.safeMode ? "enabled" : "disabled"}
-Max pages/depth: ${input.maxPages}/${input.maxDepth}
-Crawler: ${crawl.crawler}
+> Start here: this report explains what the skill inspected, what it generated, and whether the generated Playwright tests were executed.
+
+## Run Summary
+
+- Target URL: ${summary.target}
+- Generated at: ${summary.generatedAt}
+- Mode: ${summary.mode}
+- Safe mode: ${summary.safeMode ? "enabled" : "disabled"}
+- Crawl limit: ${summary.maxPages} pages / depth ${summary.maxDepth}
+- Crawler: ${summary.crawler}
+- Pages scanned: ${summary.scan.pages}
+- Generated test execution: ${executionStatus}
+- Primary report: [qa-report.md](qa-report.md)
+- Machine-readable results: [qa-results.json](qa-results.json)
+
+## What This Run Did
+
+1. Crawled same-origin pages and inspected visible links, buttons, forms, tables, dialogs, and captured network signals.
+2. Inferred likely page purposes and wrote deterministic Playwright tests plus a QA plan.
+3. ${summary.stages.testExecution === "not-run" ? "Stopped after generation because `--run` was not provided." : "Ran the generated Playwright tests and captured their result."}
+4. Wrote this report and \`qa-results.json\`; failures, console issues, and skipped unsafe actions are summarized below.
 
 ## Scan Results
 
-- Pages scanned: ${crawl.pages.length}
-- Forms found: ${forms}
-- Buttons found: ${buttons}
-- Tables found: ${tables}
-- API/network calls captured: ${apiCalls}
-- Console errors captured: ${consoleErrors.length}
-- Failed requests captured: ${failedRequests.length}
+- Forms found: ${summary.scan.forms}
+- Buttons found: ${summary.scan.buttons}
+- Tables found: ${summary.scan.tables}
+- Dialogs/modals found: ${summary.scan.dialogs}
+- API/network calls captured: ${summary.scan.apiCalls}
+- Console errors captured: ${summary.scan.consoleErrors}
+- Failed requests captured: ${summary.scan.failedRequests}
 
 ## Inferred Features
 
-${features || "- None inferred"}
+${summary.inferredFeatures.map((item) => `- ${item}`).join("\n") || "- None inferred"}
 
-## Generated Files
+## Output Map
 
-${generatedFiles.map((file) => `- ${file}`).join("\n")}
+- Tests: [tests/](tests/)
+- Crawl inventory: [crawl/discovered-pages.json](crawl/discovered-pages.json)
+- QA plan: [qa-test-plan.md](qa-test-plan.md)
+- Test artifacts: \`artifacts/\` (created when generated tests run)
+
+### Files Written
+
+${summary.generatedFiles.map((file) => `- [${displayArtifactPath(file)}](${displayArtifactPath(file)})`).join("\n")}
 
 ## Skipped And Avoided Actions
 
-${crawl.skippedDestructiveActions.length > 0 ? crawl.skippedDestructiveActions.map((item) => `- ${item}`).join("\n") : "- No destructive controls detected"}
+${summary.skippedDestructiveActions.length > 0 ? summary.skippedDestructiveActions.map((item) => `- ${item}`).join("\n") : "- No destructive controls detected"}
 
 ## Run Results
 
-${run.attempted ? `- Attempted: yes\n- Passed: ${run.passed ? "yes" : "no"}\n- Exit code: ${run.exitCode}` : "- Tests were generated but not run. Pass --run to execute them."}
+${run.attempted ? `- Attempted: yes\n- Passed: ${run.passed ? "yes" : "no"}\n- Exit code: ${run.exitCode}` : "- Tests were generated but not run. Pass `--run` to execute them."}
 
 ## Failures And Likely Causes
 
-${failedRequests.slice(0, 20).map((item) => `- Failed request: ${item}`).join("\n") || "- No failed network requests captured during crawl."}
-${consoleErrors.slice(0, 20).map((item) => `- Console error: ${item}`).join("\n")}
+${summary.failures.failedRequests.slice(0, 20).map((item) => `- Failed request: ${item}`).join("\n") || "- No failed network requests captured during crawl."}
+${summary.failures.consoleErrors.slice(0, 20).map((item) => `- Console error: ${item}`).join("\n")}
+
+## Test Runner Output
+
+${runOutput ? `\`\`\`text\n${runOutput}\n\`\`\`` : "- No test runner output captured."}
 
 ## Repair Notes
 
-${repairNotes.length > 0 ? repairNotes.map((note) => `- ${note}`).join("\n") : "- No repair attempted."}
+${summary.repairNotes.length > 0 ? summary.repairNotes.map((note) => `- ${note}`).join("\n") : "- No repair attempted."}
 
 ## Recommended Next Steps
 
-- Review low-confidence inferred intents in qa-test-plan.md.
-- Add a hints file for domain rules and forbidden workflows.
-- Provide a non-production auth file for login-only workflows.
-- Run generated tests against local or staging before broadening functionality mode.
+${summary.recommendedNextSteps.map((step) => `- ${step}`).join("\n")}
 `;
 }

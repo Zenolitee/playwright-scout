@@ -1,4 +1,5 @@
 import type { CrawlResult, QAGeneratorInput } from "../crawl/types.js";
+import { redactSensitiveText } from "../utils/redaction.js";
 
 export function generateTestPlan(input: QAGeneratorInput, crawl: CrawlResult, hints?: string): string {
   const forms = crawl.pages.reduce((count, page) => count + page.forms.length, 0);
@@ -8,7 +9,7 @@ export function generateTestPlan(input: QAGeneratorInput, crawl: CrawlResult, hi
   const skipped = crawl.skippedDestructiveActions.length > 0 ? crawl.skippedDestructiveActions.map((item) => `- ${item}`).join("\n") : "- None detected";
   return `# QA Test Plan
 
-Target URL: ${input.url}
+Target URL: ${redactSensitiveText(input.url)}
 Mode: ${input.mode}
 Crawler: ${crawl.crawler}
 Safe mode: ${input.safeMode ? "enabled" : "disabled"}
@@ -31,12 +32,13 @@ ${intents || "- No pages discovered"}
 - Same-origin navigation checks
 - Form visibility and safe validation tests
 - Table rendering and feature tests
-${input.mode === "backend" || input.mode === "full" ? "- API/network request checks for captured GET calls" : ""}
+${input.mode === "functionality" || input.mode === "full" ? "- Safe form interactions and GET search workflows" : "- Functionality workflows are not enabled in this mode"}
+${input.mode === "backend" || input.mode === "full" ? "- API/network request checks for captured GET calls" : "- Backend/API checks are not enabled in this mode"}
 ${input.authFile ? "- Auth-oriented login tests from provided auth file" : ""}
 
 ## Skipped Destructive Tests
 
-${skipped}
+${redactSensitiveText(skipped)}
 
 ## Confidence Notes
 

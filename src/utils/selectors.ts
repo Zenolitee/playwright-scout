@@ -11,6 +11,9 @@ export function locatorForElement(element: ElementSummary): string {
   if (element.role && (element.name || element.text)) {
     return `page.getByRole(${JSON.stringify(element.role)}, { name: ${regexLiteral(element.name ?? element.text ?? "")} })`;
   }
+  if (element.tag === "button" && (element.name || element.text)) {
+    return `page.getByRole("button", { name: ${regexLiteral(element.name ?? element.text ?? "")} })`;
+  }
   if (element.label) return `page.getByLabel(${regexLiteral(element.label)})`;
   if (element.placeholder) return `page.getByPlaceholder(${regexLiteral(element.placeholder)})`;
   if (element.text) return `page.getByText(${regexLiteral(element.text)})`;
@@ -19,7 +22,7 @@ export function locatorForElement(element: ElementSummary): string {
 }
 
 export function regexLiteral(value: string): string {
-  const escaped = value.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = value.trim().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   return `/${escaped}/i`;
 }
 

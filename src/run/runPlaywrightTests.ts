@@ -1,14 +1,22 @@
 import { spawn } from "node:child_process";
+import { resolve } from "node:path";
 import type { QAGeneratorInput, RunResult } from "../crawl/types.js";
-import { detectPackageManager, execCommand } from "../dependency/detectPackageManager.js";
+import { detectPackageManager, execCommand, spawnCommand } from "../dependency/detectPackageManager.js";
+
+export function buildPlaywrightTestArgs(outputDir: string): string[] {
+  return ["playwright", "test", "--config", resolve(outputDir, "tests", "playwright.generated.config.ts"), "--workers", "1"];
+}
 
 export async function runPlaywrightTests(input: QAGeneratorInput): Promise<RunResult> {
   if (!input.run) return { attempted: false, passed: false };
   const manager = detectPackageManager();
-  const [command, ...args] = execCommand(manager, ["playwright", "test", input.outputDir]);
+  const [command, ...args] = execCommand(manager, buildPlaywrightTestArgs(input.outputDir));
+  const spawnSpec = spawnCommand(command, args);
+  const environment = { ...process.env };
+  if (input.storageStateFile) environment.QA_SCOUT_STORAGE_STATE = resolve(input.storageStateFile);
   let output = "";
   const exitCode = await new Promise<number>((resolve) => {
-    const child = spawn(command, args, { shell: true });
+    const child = spawn(spawnSpec.command, spawnSpec.args, { env: environment, stdio: ["ignore", "pipe", "pipe"] });
     child.stdout.on("data", (chunk) => {
       output += String(chunk);
       process.stdout.write(chunk);

@@ -8,7 +8,10 @@ import { detectDependencies } from "./dependency/detectDependencies.js";
 import { detectPackageManager } from "./dependency/detectPackageManager.js";
 import { installDependencies } from "./dependency/installDependencies.js";
 import { writeGeneratedFiles } from "./generate/writeGeneratedFiles.js";
+import { buildQaResultSummary } from "./report/buildQaResult.js";
 import { generateQaReport } from "./report/generateQaReport.js";
+import { generateQaResults } from "./report/generateQaResults.js";
+import { printQaSummary } from "./report/printQaSummary.js";
 import { repairFailedTests } from "./run/repairFailedTests.js";
 import { runPlaywrightTests } from "./run/runPlaywrightTests.js";
 import { readOptionalTextFile, writeTextFile } from "./utils/filesystem.js";
@@ -56,12 +59,14 @@ async function main(): Promise<void> {
   const generatedFiles = await writeGeneratedFiles(input, crawl, hints);
   const runResult = await runPlaywrightTests(input);
   const repair = await repairFailedTests(runResult);
-  const report = generateQaReport(input, crawl, [...generatedFiles, join(input.outputDir, "qa-report.md")], runResult, repair.notes);
+  const outputFiles = [...generatedFiles, "qa-report.md", "qa-results.json"];
+  const report = generateQaReport(input, crawl, outputFiles, runResult, repair.notes);
+  const results = generateQaResults(input, crawl, outputFiles, runResult, repair.notes);
   await writeTextFile(join(input.outputDir, "qa-report.md"), report);
+  await writeTextFile(join(input.outputDir, "qa-results.json"), results);
 
-  console.log(`Generated ${generatedFiles.length + 1} files in ${input.outputDir}`);
-  console.log(`Pages scanned: ${crawl.pages.length}`);
-  console.log(`Crawler: ${crawl.crawler}`);
+  printQaSummary(input, buildQaResultSummary(input, crawl, outputFiles, runResult, repair.notes));
+  if (runResult.attempted && !runResult.passed) process.exitCode = runResult.exitCode ?? 1;
 }
 
 function parseArgs(argv: string[]): Partial<QAGeneratorInput> & { command?: string } {
@@ -75,6 +80,7 @@ function parseArgs(argv: string[]): Partial<QAGeneratorInput> & { command?: stri
     else if (arg === "--max-depth") parsed.maxDepth = Number(takeValue(arg, next, () => index++));
     else if (arg === "--output-dir") parsed.outputDir = takeValue(arg, next, () => index++);
     else if (arg === "--auth-file") parsed.authFile = takeValue(arg, next, () => index++);
+    else if (arg === "--storage-state") parsed.storageStateFile = takeValue(arg, next, () => index++);
     else if (arg === "--hints-file") parsed.hintsFile = takeValue(arg, next, () => index++);
     else if (arg === "--safe-mode") parsed.safeMode = true;
     else if (arg === "--allow-destructive-actions") parsed.allowDestructiveActions = true;
@@ -105,6 +111,7 @@ Options:
   --run
   --output-dir <dir>
   --auth-file <path>
+  --storage-state <path>
   --hints-file <path>`);
 }
 
